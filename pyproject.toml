@@ -21,7 +21,9 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "matplotlib"]
+dev = ["pytest", "matplotlib", "python-libsbml"]
+# SBML event extraction (viva_impulse.extract): translate an SBML model's events into viva-impulse Steps.
+sbml = ["python-libsbml>=5.19"]
 
 [project.urls]
 Homepage = "https://github.com/vivarium-collective/viva-impulse"

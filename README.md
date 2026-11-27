@@ -65,6 +65,34 @@ input ports** by scanning the identifiers in their guard/action expressions.
 - **`thermostat`** — Newtonian cooling + `ThresholdSwitch` hysteresis heater.
 - **`harvested_logistic`** — logistic growth + `PeriodicEvent` harvest (sawtooth).
 
+## Extracting events from an SBML model
+
+Most SBML models already encode their discrete behaviour as `<event>` elements (a
+trigger + assignments) — the same shape as a viva-impulse event. `viva_impulse.extract`
+translates them mechanically:
+
+```python
+from viva_impulse.extract import extract_events
+
+res = extract_events("model.xml")     # path or SBML string; pip install "viva-impulse[sbml]"
+res.lifted            # [EventSpec] — events translated to viva-impulse Steps
+res.kept              # events the extractor recommends keeping in the engine
+res.eventfree_sbml    # the model with the lifted events removed
+```
+
+Classification: `time >= T` → `ScheduledEvent`; a `x > hi` / `x < lo` pair on one
+variable → a single `ThresholdSwitch` (hysteresis); any other boolean → `GuardedEvent`.
+Assignments become the `actions`; the SBML `time` symbol is rewritten to `global_time`
+and `piecewise` is supported. By default every event is lifted **except** those flagged
+`recommend_keep` — a trigger comparing two dynamic variables, or an event with many
+assignments (a per-step *measurement* event), is tightly coupled to the continuous core
+and should stay in the engine. Pass `lift=[...]` of SBML event ids to override.
+
+On the BioGears sepsis model this recovers exactly the right split automatically: the
+infection (`E_infect`) → a `ScheduledEvent`, the TLR hysteresis (`E_tlrOn`/`E_tlrOff`) →
+one `ThresholdSwitch`, and the per-beat measurement event (`E_beat`) flagged *keep in
+engine*.
+
 ## Why
 
 The design rule: **lift an event to the composition layer when its timescale separates

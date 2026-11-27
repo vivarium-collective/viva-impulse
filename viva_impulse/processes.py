@@ -33,9 +33,25 @@ from typing import Any, Callable
 
 from process_bigraph import Process, Step
 
+def _piecewise(*args: Any) -> float:
+    """SBML-style piecewise: ``piecewise(v1, c1, v2, c2, ..., default)``.
+
+    Returns the first value ``vi`` whose condition ``ci`` is true; a trailing lone
+    argument is the default (returned when no condition holds). Lets event/action
+    expressions extracted from SBML (which use ``piecewise``) evaluate unchanged.
+    """
+    i = 0
+    while i + 1 < len(args):
+        if args[i + 1]:
+            return args[i]
+        i += 2
+    return args[i] if i < len(args) else 0.0
+
+
 # Math-only evaluation namespace (no builtins reachable from expressions).
 _MATH: dict[str, Any] = {k: getattr(math, k) for k in dir(math) if not k.startswith("_")}
-_MATH.update({"abs": abs, "min": min, "max": max, "pow": pow, "True": True, "False": False})
+_MATH.update({"abs": abs, "min": min, "max": max, "pow": pow, "True": True, "False": False,
+              "piecewise": _piecewise})
 
 _IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _RESERVED = set(_MATH) | set(keyword.kwlist) | {"and", "or", "not", "in", "is"}
